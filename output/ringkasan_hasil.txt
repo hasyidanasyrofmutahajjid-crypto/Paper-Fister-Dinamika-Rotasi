@@ -1,0 +1,18 @@
+============================================================
+RINGKASAN ANALISIS PENDULUM FISIS BATANG
+Sumber data      : data\data_uji_sintetik.csv [DATA UJI SINTETIK (ganti dengan data Arduino nyata)]
+Geometri batang  : M = 0.2500 +/- 0.0005 kg, L = 0.6000 +/- 0.0005 m
+I_cm geometris   : (0.007500 +/- 0.000020) kg.m^2  (k = 0.1732 m, k^2 = 0.030000 m^2)
+------------------------------------------------------------
+HASIL REGRESI LINEARISASI (T^2 d vs d^2):
+  Kemiringan m   : (4.03263 +/- 0.00179) s^2/m
+  Titik potong c : (0.120804 +/- 0.000081) s^2.m
+  Koef. det. R^2 : 0.999999
+  g regresi      : (9.7898 +/- 0.0044) m/s^2  (deviasi vs g_ref: -0.17%)
+  I_cm regresi   : (0.007489 +/- 0.000017) kg.m^2  (deviasi vs I_geom: -0.14%)
+------------------------------------------------------------
+UJI VERIFIKASI & KONSISTENSI INTERNAL:
+  1. Drift energi RK4 (30 deg, 10 s) : 3.147e-12
+  2. Titik konjugat d1=0.15 m, d2=0.20 m : T1=1.187008 s, T2=1.187008 s (|dT|=0.00e+00 s)
+  3. Konsistensi Steiner komposit   : |dI| = 0.000e+00 kg.m^2
+============================================================

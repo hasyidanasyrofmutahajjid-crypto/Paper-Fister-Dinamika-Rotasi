@@ -1,0 +1,628 @@
+\documentclass[11pt,a4paper]{article}
+% Format paper satu kolom standar (general one-column paper).
+% Struktur disusun berurutan mengikuti Rubrik Penilaian Dinamika Rotasi (Kriteria A-H).
+% Kompilasi dengan pdfLaTeX + BibTeX (di VS Code LaTeX Workshop atau Overleaf).
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{newtxtext,newtxmath} % Font Times compatible (sudah mencakup simbol AMS)
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{placeins}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+% Pengaturan kelonggaran float agar gambar/tabel tidak melompat jauh atau menyisakan halaman setengah kosong
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{3}
+\setcounter{totalnumber}{5}
+\raggedbottom
+
+\setlength{\emergencystretch}{2em}
+\setlength{\parskip}{4pt}
+\graphicspath{{../figures/}{figures/}}
+
+\renewcommand{\figurename}{Gambar}
+\renewcommand{\tablename}{Tabel}
+\renewcommand{\refname}{Daftar Pustaka}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{gray!8},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  columns=flexible,
+  keepspaces=true,
+  showstringspaces=false,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{green!45!black}\itshape,
+  stringstyle=\color{orange!65!black}
+}
+
+\begin{document}
+
+% Header Judul dan Identitas Penulis (Format Satu Kolom Rapi)
+\begin{center}
+  {\LARGE\bfseries Karakterisasi Momen Inersia, Percepatan Gravitasi, dan Batas Validasi Non-Linear pada Pendulum Fisis Batang Berbasis Python, MATLAB, dan Gnuplot \par}
+  \vspace{1.0em}
+  {\large
+    Hasyidan Asyrof Mutahajjid (NRP: 2042261041) \\
+    Athiyyah Celeste Azura (NRP: 2042261114) \\[0.45em]
+    \textit{Dosen Pengampu:} Ahmad Radhy, S.Si., M.Si.
+  } \\[0.45em]
+  {\normalsize
+    Departemen Teknik Instrumentasi, Fakultas Vokasi \\
+    Institut Teknologi Sepuluh Nopember (ITS), Surabaya, Indonesia
+  }
+\end{center}
+\vspace{0.6em}
+
+\noindent\textbf{Abstrak---}Paper ini menyajikan studi kasus dinamika rotasi pada sistem pendulum fisis berbentuk batang homogen dengan variasi posisi poros $d$, amplitudo simpangan awal $\theta_0$, serta penambahan massa titik $m_b$ di ujung batang. Pengolahan data, integrasi numerik Runge-Kutta orde 4 (RK4), regresi linier dengan kovarians, dan propagasi ketidakpastian \textit{Guide to the Expression of Uncertainty in Measurement} (GUM) dilakukan menggunakan Python. Untuk memperkuat verifikasi numerik, dilakukan validasi lintas-\textit{solver} menggunakan MATLAB R2025a (\texttt{ode45} Dormand-Prince dan \texttt{polyfit}), sedangkan visualisasi grafik dilakukan menggunakan Gnuplot. Uji verifikasi internal menunjukkan konservasi energi RK4 dengan \textit{drift} maksimum $3{,}15 \times 10^{-12}$, kesetaraan titik konjugat ($d_1 d_2 = k^2$) hingga $0{,}00\text{ s}$, dan konsistensi Teorema Sumbu Sejajar hingga galat mesin. Perbandingan lintas-\textit{solver} Python RK4 terhadap MATLAB \texttt{ode45} pada $\theta_0 = 45^\circ$ menghasilkan $\text{RMSE} = 2{,}88 \times 10^{-5}\text{ derajat}$ ($\text{NRMSE} = 3{,}20 \times 10^{-5}\%$ tanpa redaman; $3{,}28 \times 10^{-5}\%$ teredam), selisih periode maksimum $4{,}34 \times 10^{-7}\text{ s}$, serta estimasi regresi $g$ dan $I_{\text{cm}}$ yang identik hingga ketelitian cetak. Pada simulasi non-linear, aproksimasi sudut kecil ($\sin\theta \approx \theta$) mulai menyimpang melebihi $1\%$ pada amplitudo $\theta_0 \approx 23^\circ$ dan mencapai $6{,}82\%$ pada $\theta_0 = 60^\circ$.
+
+\noindent\textbf{Kata Kunci:} pendulum fisis, dinamika rotasi, momen inersia, Teorema Steiner, Python RK4, MATLAB ode45, ketidakpastian GUM.
+
+\vspace{0.5em}
+\hrule
+\vspace{0.8em}
+
+\section{Rumusan Kasus dan Sumber}
+\subsection{Latar Belakang dan Spesifikasi Kasus}
+Dinamika rotasi benda tegar merupakan fondasi penting dalam teknik instrumentasi, mulai dari kalibrasi aktuator dan rotor hingga karakterisasi momen inersia komponen mekanik \cite{Radhy2026}. Pendulum fisis berbentuk batang merupakan sistem purwarupa yang sangat baik karena memadukan konsep pusat massa, momen inersia, Teorema Sumbu Sejajar (Steiner), hukum II Newton rotasi ($\tau_{\text{net}} = I\alpha$), serta domain keberlakuan aproksimasi linear \cite{Oliveira2024,Halliday2014}. Integrasi komputasi Python dalam pengolahan data laboratorium memampukan penentuan besaran fisis berketelitian tinggi beserta evaluasi ketidakpastiannya secara sistematis \cite{Tufino2024}, sementara verifikasi silang terhadap \textit{solver} adaptif MATLAB memastikan keandalan numerik bebas dari galat implementasi algoritma.
+
+\subsection{Pertanyaan Penelitian Terukur}
+Studi ini dirancang untuk menjawab empat pertanyaan kuantitatif terukur:
+\begin{enumerate}
+  \item Berapa nilai percepatan gravitasi lokal $g \pm u(g)$ dan momen inersia pusat massa batang $I_{\text{cm}} \pm u(I_{\text{cm}})$ dari linearisasi $T^2 d$ terhadap $d^2$, serta bagaimana kesesuaiannya terhadap nilai geometris $I_{\text{geom}} = \frac{1}{12}ML^2$?
+  \item Apakah pasangan jarak poros konjugat ($d_1 d_2 = k^2$) menghasilkan periode ayunan yang identik dalam batas ketidakpastian pengukuran?
+  \item Pada sudut simpangan awal $\theta_0$ berapa aproksimasi sudut kecil ($\sin\theta \approx \theta$) menghasilkan galat relatif periode melebihi $1\%$ terhadap solusi numerik non-linear eksak, dan seberapa konsisten integrator RK4 Python terhadap MATLAB \texttt{ode45}?
+  \item Bagaimana pengaruh penambahan massa beban $m_b$ di ujung batang terhadap kurva periode $T(d_0)$ berdasarkan Teorema Sumbu Sejajar?
+\end{enumerate}
+
+\subsection{Asal Parameter dan Sumber Rujukan}
+Parameter fisik batang mengacu pada batang homogen pada modul \cite{Radhy2026}: massa $M = (0{,}2500 \pm 0{,}0005)\text{ kg}$, panjang $L = (0{,}6000 \pm 0{,}0005)\text{ m}$, dan gravitasi standar $g_{\text{ref}} = 9{,}80665\text{ m/s}^2$. Ketidakpastian posisi lubang poros ditetapkan $u(d) = 0{,}0005\text{ m}$ sesuai ketelitian jangka sorong/mistar, sedangkan resolusi pewaktuan pencacah waktu digital bernilai $4\ \mu\text{s}$. Studi ini merujuk lima pustaka utama yang mencakup dua artikel jurnal terindeks \cite{Oliveira2024,Tufino2024}, modul kuliah acuan \cite{Radhy2026}, buku teks fisika dasar \cite{Halliday2014}, dan pedoman metrologi GUM \cite{JCGM100}.
+
+\section{Model Fisika dan Penurunan}
+\subsection{Diagram Benda Bebas, Sumbu, dan Asumsi}
+Gambar~\ref{fig:skema_pendulum} memperlihatkan skema batang homogen bermassa $M$ dan panjang $L$ yang digantung pada poros tetap $O$ berjarak $d$ dari pusat massa (CM).
+
+\begin{figure}[!htbp]
+\centering
+\resizebox{0.34\textwidth}{!}{%
+\begin{tikzpicture}[>=Stealth]
+  % Penyangga
+  \draw[thick] (-1.2,0) -- (1.2,0);
+  \foreach \x in {-1.0,-0.6,-0.2,0.2,0.6,1.0}
+    \draw (\x,0) -- (\x+0.2,0.25);
+
+  % Garis vertikal acuan
+  \draw[dashed, gray] (0,0) -- (0,-5.3) node[below] {Garis vertikal acuan ($\theta=0$)};
+
+  % Batang miring sebesar theta = 22 deg
+  \begin{scope}[rotate=22]
+    \draw[fill=blue!12, draw=blue!60!black, thick] (-0.18, 1.0) rectangle (0.18, -4.2);
+    % Poros O di (0,0)
+    \filldraw[fill=orange, draw=black] (0,0) circle (2.5pt) node[left=6pt] {Poros $O$};
+    % Pusat massa di (0,-1.6)
+    \filldraw[fill=red!80!black, draw=black] (0,-1.6) circle (3pt) node[right=6pt] {CM};
+    % Penanda jarak d
+    \draw[<->, thick, teal] (-0.45, 0) -- (-0.45, -1.6) node[midway, left] {$d$};
+    % Massa tambahan di ujung bawah
+    \filldraw[fill=gray!60, draw=black] (-0.24,-3.85) rectangle (0.24,-4.15);
+    \node[right=7pt] at (0.2,-4.0) {$m_b$ (opsional)};
+    % Gaya berat Mg vertikal ke bawah
+    \draw[->, very thick, red!75!black] (0,-1.6) -- ++({-1.6*sin(22)}, {-1.6*cos(22)}) node[below] {$M\vec{g}$};
+  \end{scope}
+
+  % Busur sudut theta
+  \draw[->, thick, orange!85!black] (0,-2.1) arc (-90:-68:2.1);
+  \node[orange!85!black] at (0.42,-2.35) {$\theta$};
+\end{tikzpicture}%
+}
+\caption{Skema benda bebas pendulum fisis batang dengan sudut simpangan $\theta$ berlawanan arah jarum jam (positif).}
+\label{fig:skema_pendulum}
+\end{figure}
+
+Asumsi dasar model adalah: (1) batang tegar berpenampang seragam, (2) sumbu putar tegak lurus bidang ayun tanpa celah mekanik (\textit{backlash}), (3) hambatan udara dan gesekan bantalan dimodelkan sebagai redaman viskos efektif $-b\dot{\theta}$, dan (4) koordinat $\theta$ diukur dalam radian.
+
+\subsection{Momen Inersia dan Teorema Sumbu Sejajar}
+Untuk batang homogen sepanjang $L$ dan rapat massa linier $\lambda = M/L$, momen inersia terhadap pusat massa adalah:
+\begin{equation}
+  I_{\text{cm}} = \int_{-L/2}^{L/2} s^2 \lambda\,ds = \frac{M}{L}\left[\frac{s^3}{3}\right]_{-L/2}^{L/2} = \frac{1}{12}ML^2.
+  \label{eq:icm_batang}
+\end{equation}
+Dengan jari-jari girasi $k = \sqrt{I_{\text{cm}}/M} = L/\sqrt{12}$, momen inersia terhadap poros $O$ berjarak $d$ dari CM diperoleh melalui Teorema Sumbu Sejajar (Steiner):
+\begin{equation}
+  I(d) = I_{\text{cm}} + Md^2 = M(k^2 + d^2).
+  \label{eq:steiner}
+\end{equation}
+Jika ditambahkan massa titik $m_b$ pada koordinat $s_b = +x_b$ di bawah pusat geometris batang (poros di $s_{\text{poros}} = -d_0$), pusat massa sistem bergeser sejauh $s_{\text{cm}} = \frac{m_b x_b}{M + m_b}$, jarak efektif menjadi $d_{\text{eff}} = d_0 + s_{\text{cm}}$, dan momen inersia total terhadap poros menjadi:
+\begin{equation}
+  I_{\text{poros,tot}} = \left(\frac{1}{12}ML^2 + Md_0^2\right) + m_b (d_0 + x_b)^2.
+  \label{eq:komposit}
+\end{equation}
+
+\subsection{Persamaan Gerak Non-Linear, Linearisasi, dan Batas Domain}
+Hukum II Newton rotasi terhadap poros $O$ ($\sum \tau_O = I\ddot{\theta}$) menghasilkan persamaan diferensial non-linear:
+\begin{equation}
+  I(d)\,\ddot{\theta} + b\,\dot{\theta} + Mgd\sin\theta = 0 \quad \Longleftrightarrow \quad \ddot{\theta} + 2\zeta\omega_0\dot{\theta} + \omega_0^2\sin\theta = 0,
+  \label{eq:ode_nonlinear}
+\end{equation}
+dengan $\omega_0^2 = \frac{Mgd}{I(d)} = \frac{gd}{k^2 + d^2}$ dan rasio redaman $\zeta = \frac{b}{2 I(d)\omega_0}$.
+
+Pada domain sudut kecil ($\sin\theta \approx \theta$) dan redaman kecil ($\zeta \ll 1$), periode ayunan adalah:
+\begin{equation}
+  T_0 = \frac{2\pi}{\omega_0} = 2\pi \sqrt{\frac{k^2 + d^2}{gd}}.
+  \label{eq:periode_linear}
+\end{equation}
+Mengkuadratkan kedua ruas dan mengalikan dengan $d$ memberikan bentuk linearisasi K-5 \cite{Radhy2026}:
+\begin{equation}
+  T_0^2 d = \left(\frac{4\pi^2}{g}\right) d^2 + \left(\frac{4\pi^2 k^2}{g}\right) = m\,d^2 + c,
+  \label{eq:linearisasi}
+\end{equation}
+sehingga $g = 4\pi^2 / m$ dan $k^2 = c / m$. Dari Persamaan~\eqref{eq:periode_linear}, dua posisi poros berbeda $d_1 \neq d_2$ memiliki periode sama apabila memenuhi syarat \textbf{titik konjugat}:
+\begin{equation}
+  d_1 d_2 = k^2, \qquad \text{dengan periode minimum pada } d_{\min} = k.
+  \label{eq:konjugat}
+\end{equation}
+Untuk simpangan sudut lebih besar, deret asimtotik periode tak teredam memenuhi:
+\begin{equation}
+  T(\theta_0) \approx T_0 \left(1 + \frac{1}{16}\theta_0^2 + \frac{11}{3072}\theta_0^4\right).
+  \label{eq:koreksi_orde4}
+\end{equation}
+
+\section{Implementasi Python dan Keterulangan Hasil}
+\subsection{Struktur Program dan Parameterisasi}
+Seluruh simulasi dan pengolahan data utama dijalankan dari awal oleh \texttt{src/simulasi\_pendulum.py} menggunakan Python standar tanpa ketergantungan pustaka eksternal. Seluruh parameter fisik, ketidakpastian instrumen, dan variasi eksperimen numerik dipisahkan ke dalam berkas \texttt{config\_kasus.json} sehingga mudah diubah tanpa menyunting logika kode.
+
+Fungsi-fungsi di dalam program disusun modular: \texttt{simulasi\_rk4} (integrator Runge-Kutta orde 4), \texttt{ekstrak\_periode\_rk4} (interpolasi lintasan nol), \texttt{regresi\_linier\_kovarians} (kuadrat terkecil K-5 beserta matriks kovarians), \texttt{jalankan\_verifikasi} (uji konsistensi internal), serta pengekspor otomatis berkas \texttt{.dat} ke folder \texttt{output/}. Jika berkas data nyata \texttt{data/pengukuran\_eksperimen.csv} belum tersedia, program membuat berkas uji sintetik berlabel jelas (\texttt{data/data\_uji\_sintetik.csv}) untuk memvalidasi alur regresi dan grafik.
+
+\subsection{Alur Reproduksibilitas dan Keluaran}
+Keluaran \texttt{.dat} diplot secara otomatis menjadi grafik PDF dan PNG oleh \texttt{gnuplot/plot\_semua.gp}, sedangkan skrip \texttt{matlab/validasi\_ode45.m} menjalankan verifikasi silang independen menggunakan MATLAB R2025a. Panduan lengkap reproduksi tersedia di \texttt{README.md}, cuplikan kode inti simulasi dan parameterisasi disajikan pada Lampiran~A--C, dan seluruh rangkaian dapat dijalankan ulang dari direktori utama proyek dengan perintah:
+\begin{lstlisting}[language=bash]
+python src/simulasi_pendulum.py
+matlab -batch "run('matlab/validasi_ode45.m')"
+gnuplot gnuplot/plot_semua.gp
+pdflatex -output-directory=report/build report/laporan_pendulum_fisis.tex
+\end{lstlisting}
+
+\section{Verifikasi, Ketidakpastian, dan Batas Validasi}
+\subsection{Uji Konsistensi Internal dan Konvergensi RK4}
+Empat pemeriksaan independen memverifikasi kebenaran model dan program Python:
+\begin{enumerate}
+  \item \textbf{Konservasi Energi RK4:} Pada simulasi non-linear tak teredam ($\theta_0 = 30^\circ$, $d = 0{,}20\text{ m}$, $\Delta t = 0{,}001\text{ s}$, durasi $10\text{ s}$), pergeseran energi mekanik maksimum bernilai $|\Delta E / E_0|_{\max} = 3{,}147 \times 10^{-12}$.
+  \item \textbf{Uji Konvergensi Langkah Waktu ($\Delta t$):} Tabel~\ref{tab:konvergensi_rk4} menunjukkan konvergensi periode pada $\theta_0 = 45^\circ$ terhadap referensi $\Delta t = 0{,}0002\text{ s}$ ($T_{\text{ref}} = 1{,}2344564\text{ s}$). Pada $\Delta t = 0{,}001\text{ s}$, galat numerik bernilai $4{,}22 \times 10^{-10}$.
+  \item \textbf{Titik Konjugat:} Untuk $L = 0{,}600\text{ m}$ ($k^2 = 0{,}0300\text{ m}^2$), pasangan $d_1 = 0{,}15\text{ m}$ dan $d_2 = k^2/d_1 = 0{,}20\text{ m}$ menghasilkan periode identik $T_1 = T_2 = 1{,}187008\text{ s}$ ($|\Delta T| = 0{,}00\text{ s}$).
+  \item \textbf{Konsistensi Steiner Komposit:} Selisih $I_{\text{poros}}$ antara metode pergeseran CM gabungan dan penjumlahan langsung bernilai $0{,}000 \times 10^0\text{ kg}\cdot\text{m}^2$.
+\end{enumerate}
+
+\begin{table}[!htbp]
+\centering
+\caption{Uji Konvergensi Metode RK4 ($d = 0{,}20\text{ m}$, $\theta_0 = 45^\circ$, Tanpa Redaman)}
+\label{tab:konvergensi_rk4}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+$\Delta t$ (s) & $T_{\text{RK4}}$ (s) & Galat Relatif $T$ & $|\Delta E / E_0|_{\max}$ \\
+\midrule
+0,02000 & 1,2344595 & $2{,}488 \times 10^{-6}$ & $3{,}942 \times 10^{-6}$ \\
+0,01000 & 1,2344573 & $6{,}875 \times 10^{-7}$ & $1{,}280 \times 10^{-7}$ \\
+0,00500 & 1,2344564 & $1{,}983 \times 10^{-8}$ & $4{,}299 \times 10^{-9}$ \\
+0,00200 & 1,2344564 & $2{,}934 \times 10^{-9}$ & $5{,}322 \times 10^{-11}$ \\
+0,00100 & 1,2344564 & $4{,}224 \times 10^{-10}$ & $2{,}142 \times 10^{-12}$ \\
+0,00050 & 1,2344564 & $4{,}149 \times 10^{-12}$ & $8{,}615 \times 10^{-14}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Validasi Lintas-Solver: Python RK4 terhadap MATLAB \texttt{ode45}}
+Sebagai pemeriksaan independen terhadap implementasi Python, seluruh simulasi ODE dan regresi linier K-5 dijalankan ulang di MATLAB R2025a melalui \texttt{matlab/validasi\_ode45.m} menggunakan \textit{solver} adaptif Dormand-Prince \texttt{ode45} ($\text{RelTol} = 10^{-10}$, $\text{AbsTol} = 10^{-12}$, deteksi lintasan nol via fungsi \texttt{Events}) serta \texttt{polyfit}. Tabel~\ref{tab:validasi_matlab} dan Tabel~\ref{tab:metrik_matlab} merangkum perbandingan kuantitatifnya, sedangkan Gambar~\ref{fig:validasi_matlab} memvisualisasikan tumpang-tindih kurva $\theta(t)$ beserta residualnya.
+
+\begin{table}[!htbp]
+\centering
+\caption{Perbandingan Periode Non-Linear $T(\theta_0)$: Python RK4 vs MATLAB \texttt{ode45} ($d = 0{,}20\text{ m}$)}
+\label{tab:validasi_matlab}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$\theta_0$ ($^\circ$) & $T_{\text{Python RK4}}$ (s) & $T_{\text{MATLAB ode45}}$ (s) & $|T_{\text{Py}} - T_{\text{Mat}}|$ (s) & Selisih Relatif (\%) \\
+\midrule
+5,0  & 1,1875730 & 1,1875730 & $3{,}43 \times 10^{-8}$ & $2{,}89 \times 10^{-6}$ \\
+10,0 & 1,1892720 & 1,1892716 & $4{,}08 \times 10^{-7}$ & $3{,}43 \times 10^{-5}$ \\
+15,0 & 1,1921130 & 1,1921126 & $4{,}34 \times 10^{-7}$ & $3{,}64 \times 10^{-5}$ \\
+20,0 & 1,1961110 & 1,1961109 & $6{,}17 \times 10^{-8}$ & $5{,}16 \times 10^{-6}$ \\
+30,0 & 1,2076720 & 1,2076721 & $1{,}23 \times 10^{-7}$ & $1{,}02 \times 10^{-5}$ \\
+45,0 & 1,2344560 & 1,2344564 & $4{,}13 \times 10^{-7}$ & $3{,}35 \times 10^{-5}$ \\
+60,0 & 1,2738750 & 1,2738754 & $3{,}55 \times 10^{-7}$ & $2{,}78 \times 10^{-5}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Metrik Validasi Deret Waktu $\theta(t)$ ($\theta_0 = 45^\circ$, $t \in [0, 8]\text{ s}$) dan Regresi K-5}
+\label{tab:metrik_matlab}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Kasus Uji / Parameter & RMSE & MAE & Selisih Maksimum & NRMSE (\%) \\
+\midrule
+$\theta(t)$ tak teredam & $2{,}883 \times 10^{-5}\,^\circ$ & $2{,}492 \times 10^{-5}\,^\circ$ & $4{,}995 \times 10^{-5}\,^\circ$ & $3{,}203 \times 10^{-5}$ \\
+$\theta(t)$ teredam ($\zeta=0{,}015$) & $2{,}878 \times 10^{-5}\,^\circ$ & $2{,}488 \times 10^{-5}\,^\circ$ & $4{,}994 \times 10^{-5}\,^\circ$ & $3{,}279 \times 10^{-5}$ \\
+\midrule
+Regresi K-5 (\texttt{polyfit}) & \multicolumn{4}{l}{$m = (4{,}03263 \pm 0{,}00179)\text{ s}^2/\text{m}$, $c = (0{,}120804 \pm 0{,}000081)\text{ s}^2\cdot\text{m}$} \\
+Estimasi MATLAB & \multicolumn{4}{l}{$g = (9{,}7898 \pm 0{,}0044)\text{ m/s}^2$, $I_{\text{cm}} = (0{,}007489 \pm 0{,}000017)\text{ kg}\cdot\text{m}^2$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.65\textwidth]{fig6_validasi_matlab.pdf}
+\caption{Validasi lintas-\textit{solver} Python RK4 vs MATLAB \texttt{ode45} pada $\theta_0 = 45^\circ$: tumpang-tindih kurva (atas) dan residual $\theta_{\text{Python}} - \theta_{\text{MATLAB}}$ (bawah).}
+\label{fig:validasi_matlab}
+\end{figure}
+
+Pada Gambar~\ref{fig:validasi_matlab} (panel atas), kurva Python RK4 dan MATLAB \texttt{ode45} berimpit sempurna baik untuk kasus tak teredam maupun teredam ($\zeta = 0{,}015$) sepanjang $8\text{ s}$. Panel bawah menunjukkan bahwa residual keduanya tersebar seragam di rentang $\pm 5 \times 10^{-5}\text{ derajat}$ dengan $\text{RMSE} = 2{,}88 \times 10^{-5}\text{ derajat}$---tepat sama dengan galat kuantisasi teoretis pembulatan 4 angka di belakang koma pada berkas \texttt{deret\_waktu\_theta.dat} ($10^{-4}/\sqrt{12} \approx 2{,}89 \times 10^{-5}\text{ derajat}$). Hal ini membuktikan bahwa perbedaan numerik intrinsik antara RK4 ($\Delta t = 1\text{ ms}$) dan \texttt{ode45} lebih kecil daripada ketelitian ekspor berkas data, sementara hasil regresi \texttt{polyfit} MATLAB ($g$ dan $I_{\text{cm}}$) identik hingga seluruh digit signifikan yang dilaporkan Python.
+
+\subsection{Formulasi Ketidakpastian (GUM) dan Batas Validasi}
+Ketidakpastian gabungan periode menggabungkan tipe A ($s_T/\sqrt{n}$) dan tipe B resolusi instrumen pewaktuan:
+\begin{equation}
+  u(T) = \sqrt{\left(\frac{s_T}{\sqrt{n}}\right)^2 + u_{\text{res}}^2}.
+\end{equation}
+Pada regresi linier $y = m x + c$ ($y = T^2 d$, $x = d^2$), varians dan kovarians parameter $\text{Var}(m)$, $\text{Var}(c)$, dan $\text{Cov}(m,c)$ dipropagasikan sesuai kaidah GUM \cite{JCGM100}:
+\begin{align}
+  u(g) &= \frac{4\pi^2}{m^2} u(m), \\
+  u^2(k^2) &= \left(\frac{1}{m}\right)^2 \text{Var}(c) + \left(\frac{c}{m^2}\right)^2 \text{Var}(m) - \frac{2c}{m^3}\text{Cov}(m,c), \\
+  u(I_{\text{cm,reg}}) &= I_{\text{cm,reg}} \sqrt{\left(\frac{u(M)}{M}\right)^2 + \left(\frac{u(k^2)}{k^2}\right)^2}.
+\end{align}
+Pembanding geometris beserta ketidakpastiannya dihitung dari:
+\begin{equation}
+\begin{aligned}
+  u(I_{\text{geom}}) &= I_{\text{geom}} \sqrt{\left(\frac{u(M)}{M}\right)^2 + 4\left(\frac{u(L)}{L}\right)^2} \\
+  &= 0{,}000020\text{ kg}\cdot\text{m}^2 \qquad (I_{\text{geom}} = 0{,}007500\text{ kg}\cdot\text{m}^2).
+\end{aligned}
+\end{equation}
+Batas validasi model linear ($\sin\theta \approx \theta$) ditelaah secara kuantitatif melalui perbandingan terhadap solusi RK4 eksak pada Bagian~\ref{sec:eksperimen_numerik}.
+
+\section{Eksperimen Numerik dan Analisis}
+\label{sec:eksperimen_numerik}
+\noindent\fbox{\parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}{\small\textbf{Catatan Transparansi Data:} Seluruh parameter geometris, simulasi numerik RK4, validasi lintas-\textit{solver} MATLAB \texttt{ode45}, dan uji konsistensi dihitung langsung dari model fisika. Sebelum pengambilan data laboratorium secara langsung selesai dilakukan, nilai kolom uji eksperimen pada subbagian linearisasi berasal dari berkas data uji sintetik (\texttt{data/data\_uji\_sintetik.csv}) untuk memvalidasi alur regresi dan propagasi ketidakpastian. Berkas tersebut dapat langsung diganti dengan data pengukuran nyata pada \texttt{data/pengukuran\_eksperimen.csv} tanpa mengubah skrip analisis maupun parameter rujukan.}}
+\vspace{0.6em}
+
+\subsection{Variasi Jarak Poros $d$ dan Linearisasi K-5}
+Tabel~\ref{tab:data_periode} merangkum periode per posisi $d$, sedangkan Gambar~\ref{fig:linearisasi} dan Gambar~\ref{fig:periode_d} menampilkan hasil linearisasi K-5 serta perbandingan kurva teori, simulasi RK4, batas pendulum sederhana, dan data uji.
+
+\begin{table}[!htbp]
+\centering
+\caption{Perbandingan Periode Teori dan Data Uji Sintetik ($\theta_0 = 5^\circ$, 10 Ayunan/Posisi)}
+\label{tab:data_periode}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$d$ (m) & $T_{\text{uji}}$ (s) & $u(T)$ (s) & $T_{\text{teori}}$ (s) & Simpangan (\%) \\
+\midrule
+0,0800 & 1,354266 & 0,000146 & 1,353397 & $+0{,}064$ \\
+0,1000 & 1,268497 & 0,000210 & 1,268965 & $-0{,}037$ \\
+0,1200 & 1,221089 & 0,000294 & 1,220451 & $+0{,}052$ \\
+0,1500 & 1,187720 & 0,000207 & 1,187008 & $+0{,}060$ \\
+0,2000 & 1,187828 & 0,000241 & 1,187008 & $+0{,}069$ \\
+0,2500 & 1,221005 & 0,000271 & 1,220451 & $+0{,}045$ \\
+0,3000 & 1,269894 & 0,000240 & 1,268965 & $+0{,}073$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{fig1_linearisasi_T2d.pdf}
+\caption{Plot linearisasi $T^2 d$ terhadap $d^2$ beserta garis regresi kuadrat terkecil.}
+\label{fig:linearisasi}
+\end{figure}
+
+Pada Gambar~\ref{fig:linearisasi}, seluruh tujuh titik data uji $(d^2, T^2 d)$ menempel sangat rapat di sepanjang garis regresi linier dengan koefisien determinasi $R^2 = 0{,}999999$ dan batang galat (\textit{error bar}) yang sangat kecil. Berdasarkan Persamaan~\eqref{eq:linearisasi}, gradien garis $m = 4\pi^2 / g = (4{,}03263 \pm 0{,}00179)\text{ s}^2/\text{m}$ merepresentasikan invers percepatan gravitasi sehingga menghasilkan $g = (9{,}7898 \pm 0{,}0044)\text{ m/s}^2$ (deviasi $-0{,}17\%$ terhadap $g_{\text{ref}}$). Sementara itu, titik potong sumbu tegak (\textit{intercept}) $c = 4\pi^2 k^2 / g = (0{,}120804 \pm 0{,}000081)\text{ s}^2\cdot\text{m}$ memuat jari-jari girasi kuadrat $k^2$, yang menghasilkan momen inersia pusat massa $I_{\text{cm,reg}} = M k^2 = (0{,}007489 \pm 0{,}000017)\text{ kg}\cdot\text{m}^2$. Nilai ini konsisten terhadap perhitungan geometris $I_{\text{geom}} = (0{,}007500 \pm 0{,}000020)\text{ kg}\cdot\text{m}^2$ (selisih $-0{,}14\%$, berada di dalam rentang ketidakpastian gabungan).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{fig2_periode_vs_d.pdf}
+\caption{Kurva periode $T(d)$: teori linear, simulasi RK4 teredam, batas pendulum sederhana, dan data uji.}
+\label{fig:periode_d}
+\end{figure}
+
+Gambar~\ref{fig:periode_d} memperlihatkan karakteristik fisis kurva periode $T(d)$ secara menyeluruh. Saat jarak poros diperkecil ($d \to 0$), periode membesar secara cepat menuju tak hingga ($T \to \infty$) karena torsi pemulih $Mgd\sin\theta$ melemah sementara momen inersia poros tetap berhingga mendekati $I_{\text{cm}}$. Periode mencapai nilai minimumnya tepat pada $d_{\min} = k = 0{,}1732\text{ m}$ ($T_{\min} \approx 1{,}180\text{ s}$). Di sisi kiri dan kanan titik minimum tersebut, pasangan titik konjugat $d_1 = 0{,}15\text{ m}$ dan $d_2 = 0{,}20\text{ m}$ ($d_1 d_2 = k^2 = 0{,}0300\text{ m}^2$) menunjukkan kesetaraan periode ($1{,}187008\text{ s}$ secara teori; $1{,}1877\text{ s}$ dan $1{,}1878\text{ s}$ pada data uji). Kurva juga kontras terhadap pendekatan pendulum sederhana $2\pi\sqrt{d/g}$ yang meremehkan periode secara drastis pada $d$ kecil akibat mengabaikan $I_{\text{cm}}$, dan baru mulai mendekati perilaku pendulum fisis pada $d \gg k$.
+
+\subsection{Variasi Amplitudo Awal $\theta_0$ (Domain Sudut Kecil vs Non-Linear)}
+Tabel~\ref{tab:sudut_besar}, Gambar~\ref{fig:validasi_sudut}, dan Gambar~\ref{fig:deret_waktu} membandingkan periode sudut kecil, koreksi analitik orde ke-4, dan solusi RK4 non-linear pada $d = 0{,}20\text{ m}$.
+
+\begin{table}[!htbp]
+\centering
+\caption{Pengaruh Amplitudo Awal $\theta_0$ terhadap Periode dan Galat Model Linear ($d = 0{,}20\text{ m}$)}
+\label{tab:sudut_besar}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$\theta_0$ ($^\circ$) & $T_{\text{lin}}$ (s) & $T_{\text{orde-4}}$ (s) & $T_{\text{RK4}}$ (s) & Galat Lin. (\%) & Galat Orde-4 (\%) \\
+\midrule
+5,0  & 1,187008 & 1,187573 & 1,187573 & $+0{,}048$ & $0{,}0000$ \\
+10,0 & 1,187008 & 1,189272 & 1,189272 & $+0{,}190$ & $0{,}0000$ \\
+15,0 & 1,187008 & 1,192112 & 1,192113 & $+0{,}428$ & $0{,}0000$ \\
+20,0 & 1,187008 & 1,196110 & 1,196111 & $+0{,}761$ & $0{,}0000$ \\
+30,0 & 1,187008 & 1,207666 & 1,207672 & $+1{,}711$ & $+0{,}0005$ \\
+45,0 & 1,187008 & 1,234388 & 1,234456 & $+3{,}844$ & $+0{,}0056$ \\
+60,0 & 1,187008 & 1,273475 & 1,273875 & $+6{,}819$ & $+0{,}0314$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{fig3_validasi_sudut_besar.pdf}
+\caption{Galat relatif periode model linear dan koreksi orde-4 terhadap solusi RK4 non-linear.}
+\label{fig:validasi_sudut}
+\end{figure}
+
+Gambar~\ref{fig:validasi_sudut} memetakan batas domain keberlakuan aproksimasi sudut kecil ($\sin\theta \approx \theta$). Kurva galat model linear memotong garis ambang toleransi $1\%$ pada sudut simpangan awal $\theta_0 \approx 23^\circ$. Di bawah $15^\circ$, galat masih aman di bawah $0{,}43\%$, tetapi untuk sudut besar galat meningkat pesat secara non-linear hingga $+1{,}711\%$ pada $30^\circ$, $+3{,}844\%$ pada $45^\circ$, dan $+6{,}819\%$ pada $60^\circ$. Sebaliknya, koreksi analitik orde ke-4 pada Persamaan~\eqref{eq:koreksi_orde4} nyaris berimpit dengan sumbu nol dan mempertahankan akurasi tinggi dengan galat di bawah $0{,}006\%$ hingga $\theta_0 = 45^\circ$ serta hanya $+0{,}0314\%$ pada $\theta_0 = 60^\circ$.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{fig5_deret_waktu_theta.pdf}
+\caption{Perbandingan pergeseran fasa dan peluruhan amplitudo $\theta(t)$ pada $\theta_0 = 45^\circ$.}
+\label{fig:deret_waktu}
+\end{figure}
+
+Dinamika evolusi waktu pada sudut besar $\theta_0 = 45^\circ$ ditunjukkan oleh Gambar~\ref{fig:deret_waktu}. Karena $\sin\theta < \theta$ untuk $\theta > 0$, gaya pemulih non-linear selalu lebih lemah daripada taksiran linear, sehingga periode non-linear lebih panjang ($1{,}234456\text{ s}$ dibanding $1{,}187008\text{ s}$). Akibatnya terjadi pergeseran fasa yang terus terakumulasi: kurva RK4 non-linear makin tertinggal di belakang gelombang sinus linear pada setiap siklus. Selain itu, penyertaan redaman viskos efektif $\zeta = 0{,}015$ menyebabkan peluruhan amplitudo secara eksponensial dari $45^\circ$ menjadi sekitar $24^\circ$ pada akhir rentang pengamatan $t = 8\text{ s}$.
+
+\subsection{Variasi Massa Tambahan $m_b$ di Ujung Batang (Teorema Steiner)}
+Gambar~\ref{fig:variasi_beban} memperlihatkan pengaruh penambahan massa titik $m_b \in \{0, 50, 100, 150\}\text{ g}$ pada posisi $x_b = 0{,}280\text{ m}$ di bawah pusat geometris batang berdasarkan Persamaan~\eqref{eq:komposit}.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{fig4_variasi_beban_steiner.pdf}
+\caption{Pergeseran kurva $T(d_0)$ akibat penambahan massa $m_b$ di ujung bawah batang.}
+\label{fig:variasi_beban}
+\end{figure}
+
+Pada Gambar~\ref{fig:variasi_beban}, penambahan $m_b$ memicu dua fenomena fisis yang jelas. Pertama, posisi minimum kurva bergeser ke arah $d_0$ yang lebih kecil karena pusat massa gabungan turun mendekati ujung beban sehingga jarak efektif $d_{\text{eff}}$ dan jari-jari girasi komposit berubah. Kedua, keempat kurva berpotongan di sekitar $d_0 \approx 0{,}106\text{ m}$ ($T \approx 1{,}25\text{ s}$), yang memisahkan dua rezim dominasi fisis: pada wilayah $d_0 < 0{,}106\text{ m}$, penambahan $m_b$ justru memperpendek periode karena peningkatan torsi pemulih $m_b g (d_0 + x_b)$ lebih dominan daripada peningkatan momen inersia; sebaliknya pada wilayah $d_0 > 0{,}106\text{ m}$, suku inersia kuadratik Teorema Steiner $m_b (d_0 + x_b)^2$ mendominasi sehingga periode ayunan memanjang seiring bertambahnya massa beban.
+
+\section{Kaitan Instrumentasi dan Rantai Pengukuran}
+\subsection{Rantai Pengukuran dan Aliran Data}
+Rantai pengukuran sistem dari besaran fisis hingga visualisasi grafik dan validasi lintas-\textit{solver} diilustrasikan pada Gambar~\ref{fig:rantai_ukur}.
+
+\begin{figure}[!htbp]
+\centering
+\resizebox{0.92\textwidth}{!}{%
+\begin{tikzpicture}[node distance=0.55cm, >=Stealth,
+  box/.style={rectangle, draw=blue!60!black, fill=blue!6, rounded corners=2pt, minimum height=0.95cm, minimum width=2.55cm, align=center, font=\footnotesize}]
+  \node[box] (fisis) {Besaran Fisis\\$M, L, d, T, \theta_0$};
+  \node[box, right=of fisis] (ukur) {Instrumen Ukur\\Timbangan, Mistar, Timer};
+  \node[box, right=of ukur] (python) {Pengolahan Python\\RK4, OLS, GUM};
+  \node[box, right=of python] (matlab) {Validasi MATLAB\\\texttt{ode45} \& \texttt{polyfit}};
+  \node[box, right=of matlab] (gnuplot) {Visualisasi\\Gnuplot};
+
+  \draw[->, thick] (fisis) -- (ukur);
+  \draw[->, thick] (ukur) -- (python);
+  \draw[->, thick] (python) -- (matlab);
+  \draw[->, thick] (matlab) -- (gnuplot);
+\end{tikzpicture}%
+}
+\caption{Rantai pengukuran, pengolahan data, validasi lintas-\textit{solver}, dan visualisasi laporan.}
+\label{fig:rantai_ukur}
+\end{figure}
+
+\subsection{Resolusi Alat, Sumber Bias, dan Batas Penerapan}
+\begin{itemize}
+  \item \textbf{Dimensi dan Massa:} Massa batang $M$ diukur dengan timbangan digital ($u(M) = 0{,}0005\text{ kg}$), sedangkan panjang $L$ serta jarak poros ke pusat massa $d$ diukur menggunakan mistar/jangka sorong ($u(L) = u(d) = 0{,}0005\text{ m}$, pengulangan 3 kali per titik).
+  \item \textbf{Pewaktuan Periode:} Pada setiap posisi $d$, batang disimpangkan sebesar $\theta_0 = 5^\circ$ dan diukur periodenya $T$ sebanyak $10$ ayunan berturut-turut menggunakan pencacah waktu digital beresolusi $4\ \mu\text{s}$ ($u_{\text{res}} = 4\ \mu\text{s}/\sqrt{12} \approx 1{,}15\ \mu\text{s}$).
+  \item \textbf{Sumber Bias dan Batas Penerapan:} Gesekan poros dan hambatan udara menimbulkan bias peluruhan amplitudo yang dimodelkan melalui rasio redaman viskos efektif $\zeta$. Selain itu, pelepasan awal dengan sudut $\theta_0 > 23^\circ$ menyebabkan model linear melampaui galat $1\%$, sementara posisi poros terlalu dekat ke pusat massa ($d < 0{,}08\text{ m}$) memperbesar sensitivitas galat posisi $u(d)$ terhadap $T$.
+\end{itemize}
+
+\section{Kesimpulan dan Rekomendasi}
+\begin{enumerate}
+  \item Model pendulum fisis batang melalui linearisasi $T^2 d$ vs $d^2$ memulihkan nilai $g = (9{,}7898 \pm 0{,}0044)\text{ m/s}^2$ dan $I_{\text{cm}} = (0{,}007489 \pm 0{,}000017)\text{ kg}\cdot\text{m}^2$ dengan deviasi di bawah $0{,}2\%$ terhadap rujukan geometris pada uji pipeline, serta konservasi energi RK4 sebesar $3{,}15 \times 10^{-12}$.
+  \item \textbf{Validasi lintas-\textit{solver}:} Pengujian independen MATLAB R2025a (\texttt{ode45} dan \texttt{polyfit}) mengonfirmasi keandalan implementasi Python dengan $\text{NRMSE} \le 3{,}28 \times 10^{-5}\%$ pada deret waktu $\theta(t)$, selisih periode maksimum $4{,}34 \times 10^{-7}\text{ s}$, serta estimasi parameter regresi yang identik.
+  \item \textbf{Batas amplitudo:} Untuk menjaga galat aproksimasi sudut kecil di bawah $0{,}5\%$ saat pengukuran eksperimental, simpangan awal sebaiknya dibatasi pada $\theta_0 \le 15^\circ$ (maksimum $20^\circ$ untuk batas $< 0{,}8\%$).
+  \item \textbf{Penempatan poros:} Hindari memilih $d < 0{,}08\text{ m}$ karena kemiringan $T(d)$ sangat curam sehingga $u(d)$ memperbesar ketidakpastian periode. Pemilihan titik di sekitar $d_{\min} = k$ (misalnya $0{,}15\text{ m}$ dan $0{,}20\text{ m}$) memberi sensitivitas posisi terendah sekaligus memungkinkan uji silang titik konjugat.
+\end{enumerate}
+
+\section{Kontribusi Individu}
+Tabel~\ref{tab:kontribusi} merangkum pembagian peran inti masing-masing anggota kelompok dalam penyusunan studi kasus ini.
+
+\begin{table}[!htbp]
+\centering
+\caption{Ringkasan Kontribusi Anggota Kelompok}
+\label{tab:kontribusi}
+\setlength{\tabcolsep}{8pt}
+\begin{tabular}{@{}p{5.5cm}p{9.2cm}@{}}
+\toprule
+\textbf{Anggota (NRP)} & \textbf{Kontribusi Utama} \\
+\midrule
+Hasyidan Asyrof Mutahajjid\newline (NRP: 2042261041) &
+Perumusan kasus, penurunan model fisika, simulasi komputasi Python, dan penyusunan dokumen LaTeX. \\
+\midrule
+Athiyyah Celeste Azura\newline (NRP: 2042261114) &
+Validasi lintas-\textit{solver} MATLAB, analisis ketidakpastian pengukuran, visualisasi grafik Gnuplot, dan pembahasan hasil. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\FloatBarrier
+\bibliographystyle{IEEEtran}
+\bibliography{referensi}
+
+\appendix
+\section{Kode Inti Simulasi dan Analisis Python (\texttt{src/simulasi\_pendulum.py})}
+\begin{lstlisting}[language=Python, caption={Integrator RK4, ekstraksi periode, dan regresi kovarians pada \texttt{src/simulasi\_pendulum.py}.}]
+def simulasi_rk4(
+    k_sq: float,
+    d: float,
+    g: float,
+    theta0_rad: float,
+    dt: float,
+    t_max: float,
+    zeta: float = 0.0,
+    nonlinear: bool = True,
+):
+    omega0_sq = (g * d) / (k_sq + d**2)
+    omega0 = math.sqrt(omega0_sq)
+    c_damp = 2.0 * zeta * omega0
+
+    def deriv(theta: float, omega: float):
+        restoring = math.sin(theta) if nonlinear else theta
+        alpha = -c_damp * omega - omega0_sq * restoring
+        return omega, alpha
+
+    n_steps = int(round(t_max / dt))
+    t, theta, omega = 0.0, theta0_rad, 0.0
+
+    def energi_norm(th: float, om: float) -> float:
+        pot = (1.0 - math.cos(th)) if nonlinear else 0.5 * th**2
+        return 0.5 * om**2 + omega0_sq * pot
+
+    t_list, theta_list, omega_list = [t], [theta], [omega]
+    energi_list = [energi_norm(theta, omega)]
+
+    for _ in range(n_steps):
+        k1_th, k1_om = deriv(theta, omega)
+        k2_th, k2_om = deriv(theta + 0.5 * dt * k1_th, omega + 0.5 * dt * k1_om)
+        k3_th, k3_om = deriv(theta + 0.5 * dt * k2_th, omega + 0.5 * dt * k2_om)
+        k4_th, k4_om = deriv(theta + dt * k3_th, omega + dt * k3_om)
+
+        theta += (dt / 6.0) * (k1_th + 2.0 * k2_th + 2.0 * k3_th + k4_th)
+        omega += (dt / 6.0) * (k1_om + 2.0 * k2_om + 2.0 * k3_om + k4_om)
+        t += dt
+
+        t_list.append(t)
+        theta_list.append(theta)
+        omega_list.append(omega)
+        energi_list.append(energi_norm(theta, omega))
+
+    return t_list, theta_list, omega_list, energi_list
+
+
+def ekstrak_periode_rk4(
+    k_sq: float, d: float, g: float, theta0_rad: float, dt: float, zeta: float = 0.0
+) -> float:
+    t0_est = periode_teori_linear(k_sq, d, g)
+    t_max = max(2.2 * t0_est, 4.0)
+    t_list, theta_list, _, _ = simulasi_rk4(
+        k_sq, d, g, theta0_rad, dt, t_max, zeta=zeta, nonlinear=True
+    )
+
+    crossings_pos_to_neg = []
+    for i in range(1, len(theta_list)):
+        th_prev, th_curr = theta_list[i - 1], theta_list[i]
+        t_prev, t_curr = t_list[i - 1], t_list[i]
+        if th_prev >= 0.0 and th_curr < 0.0:
+            frac = th_prev / (th_prev - th_curr)
+            crossings_pos_to_neg.append(t_prev + frac * (t_curr - t_prev))
+    return crossings_pos_to_neg[1] - crossings_pos_to_neg[0]
+
+
+def regresi_linier_kovarians(x: list[float], y: list[float]) -> dict[str, float]:
+    n = len(x)
+    x_bar = sum(x) / n
+    y_bar = sum(y) / n
+    s_xx = sum((xi - x_bar) ** 2 for xi in x)
+    s_xy = sum((xi - x_bar) * (yi - y_bar) for xi, yi in zip(x, y))
+    s_yy = sum((yi - y_bar) ** 2 for yi in y)
+
+    m = s_xy / s_xx
+    c = y_bar - m * x_bar
+    rss = sum((yi - (m * xi + c)) ** 2 for xi, yi in zip(x, y))
+    s_sq = rss / (n - 2)
+
+    return {
+        "m": m,
+        "c": c,
+        "u_m": math.sqrt(s_sq / s_xx),
+        "u_c": math.sqrt(s_sq * (1.0 / n + (x_bar**2) / s_xx)),
+        "cov_mc": -x_bar * s_sq / s_xx,
+        "r_sq": 1.0 - (rss / s_yy) if s_yy > 0 else 1.0,
+    }
+\end{lstlisting}
+
+\newpage
+\begin{lstlisting}[language=Python, caption={Propagasi ketidakpastian GUM pada \texttt{main()} di \texttt{src/simulasi\_pendulum.py}.}]
+g_reg = (4.0 * math.pi**2) / m_slope
+u_g_reg = ((4.0 * math.pi**2) / (m_slope**2)) * u_m_slope
+
+k_sq_reg = c_int / m_slope
+dk2_dc = 1.0 / m_slope
+dk2_dm = -c_int / (m_slope**2)
+var_k2 = (
+    (dk2_dc**2) * (u_c_int**2)
+    + (dk2_dm**2) * (u_m_slope**2)
+    + 2.0 * dk2_dc * dk2_dm * cov_mc
+)
+u_k_sq_reg = math.sqrt(max(var_k2, 0.0))
+
+i_reg = m_rod * k_sq_reg
+u_i_reg = i_reg * math.sqrt((u_m / m_rod) ** 2 + (u_k_sq_reg / k_sq_reg) ** 2)
+\end{lstlisting}
+
+\section{Kode Validasi Lintas-Solver MATLAB (\texttt{matlab/validasi\_ode45.m})}
+\begin{lstlisting}[language=Matlab, caption={Validasi \texttt{ode45}, perhitungan RMSE/NRMSE, dan \texttt{polyfit} pada \texttt{matlab/validasi\_ode45.m}.}]
+opts = odeset('RelTol', 1e-10, 'AbsTol', 1e-12);
+ode_nl   = @(t, y) [y(2); -omega0_sq * sin(y(1))];
+ode_damp = @(t, y) [y(2); -2*zeta*omega0*y(2) - omega0_sq*sin(y(1))];
+
+sol_nl   = ode45(ode_nl,   tSpan, [theta0_rad; 0], opts);
+sol_damp = ode45(ode_damp, tSpan, [theta0_rad; 0], opts);
+
+y_nl_mat   = deval(sol_nl,   t_py);
+y_damp_mat = deval(sol_damp, t_py);
+th_mat_nl   = rad2deg(y_nl_mat(1, :))';
+th_mat_damp = rad2deg(y_damp_mat(1, :))';
+
+err_nl  = th_py_nl - th_mat_nl;
+rmse_nl = sqrt(mean(err_nl.^2));
+nrmse_nl = 100 * rmse_nl / (max(th_mat_nl) - min(th_mat_nl));
+
+% Validasi periode dengan deteksi lintasan nol Events
+optsEvt = odeset('RelTol', 1e-10, 'AbsTol', 1e-12, 'Events', @eventZeroCross);
+[~, ~, te, ~, ~] = ode45(ode_nl, [0, 3.0], [th0_r; 0], optsEvt);
+T_ode45 = te(2) - te(1);
+
+% Validasi regresi linier K-5 dan kovarians
+[p, S] = polyfit(x_reg, y_reg, 1);
+Rinv = inv(S.R);
+covMat = (Rinv * Rinv') * (S.normr^2 / S.df);
+\end{lstlisting}
+
+\section{Berkas Konfigurasi Parameter (\texttt{config\_kasus.json})}
+\begin{lstlisting}[caption={Parameter studi kasus pada \texttt{config\_kasus.json}.}]
+{
+  "batang": {
+    "massa_M_kg": 0.250,
+    "u_M_kg": 0.0005,
+    "panjang_L_m": 0.600,
+    "u_L_m": 0.0005,
+    "u_d_m": 0.0005
+  },
+  "lingkungan": { "g_ref_m_s2": 9.80665 },
+  "simulasi": {
+    "dt_s": 0.001,
+    "theta0_kecil_deg": 5.0,
+    "koef_redaman_rasio_zeta": 0.015,
+    "daftar_d_m": [0.08, 0.10, 0.12, 0.15, 0.20, 0.25, 0.30],
+    "daftar_theta0_deg": [5.0, 10.0, 15.0, 20.0, 30.0, 45.0, 60.0],
+    "daftar_massa_tambahan_kg": [0.000, 0.050, 0.100, 0.150],
+    "posisi_massa_tambahan_dari_cm_m": 0.280,
+    "d_uji_deret_waktu_m": 0.20,
+    "theta0_uji_deret_waktu_deg": 45.0,
+    "durasi_deret_waktu_s": 8.0
+  }
+}
+\end{lstlisting}
+
+\end{document}

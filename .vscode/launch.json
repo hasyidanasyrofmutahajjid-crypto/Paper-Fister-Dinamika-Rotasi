@@ -1,0 +1,14 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Jalankan Simulasi Pendulum (Python 3.15)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/simulasi_pendulum.py",
+            "cwd": "${workspaceFolder}",
+            "python": "C:\\Users\\pokky\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\python.exe",
+            "console": "integratedTerminal"
+        }
+    ]
+}

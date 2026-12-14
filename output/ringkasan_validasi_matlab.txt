@@ -1,0 +1,14 @@
+============================================================
+VALIDASI LINTAS-SOLVER: PYTHON RK4 vs MATLAB R2025a (ode45)
+------------------------------------------------------------
+1. Deret waktu theta(t) [45 deg, tak teredam, 0..8 s]:
+   RMSE = 2.883e-05 deg | MAE = 2.492e-05 deg | Max = 4.995e-05 deg | NRMSE = 3.203e-05 %
+2. Deret waktu theta(t) [45 deg, teredam zeta=0.015, 0..8 s]:
+   RMSE = 2.878e-05 deg | MAE = 2.488e-05 deg | Max = 4.994e-05 deg | NRMSE = 3.279e-05 %
+3. Periode T(theta0) [5..60 deg]:
+   Selisih maks |T_py - T_mat| = 4.340e-07 s (3.640e-05 %)
+4. Regresi K-5 polyfit MATLAB:
+   m = (4.03263 +/- 0.00179) s^2/m, c = (0.120804 +/- 0.000081) s^2.m
+   g_matlab    = (9.7898 +/- 0.0044) m/s^2
+   I_cm_matlab = (0.007489 +/- 0.000017) kg.m^2
+============================================================

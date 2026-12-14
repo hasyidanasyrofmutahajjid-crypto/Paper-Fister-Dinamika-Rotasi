@@ -1,0 +1,34 @@
+{
+  "deskripsi": "Konfigurasi parameter studi kasus Pendulum Fisis Batang (Satuan SI)",
+  "batang": {
+    "massa_M_kg": 0.250,
+    "u_M_kg": 0.0005,
+    "panjang_L_m": 0.600,
+    "u_L_m": 0.0005,
+    "u_d_m": 0.0005
+  },
+  "lingkungan": {
+    "g_ref_m_s2": 9.80665
+  },
+  "sensor": {
+    "resolusi_waktu_s": 0.000004,
+    "resolusi_sudut_encoder_rad": 0.002618
+  },
+  "simulasi": {
+    "dt_s": 0.001,
+    "theta0_kecil_deg": 5.0,
+    "koef_redaman_rasio_zeta": 0.015,
+    "daftar_d_m": [0.08, 0.10, 0.12, 0.15, 0.20, 0.25, 0.30],
+    "daftar_theta0_deg": [5.0, 10.0, 15.0, 20.0, 30.0, 45.0, 60.0],
+    "daftar_massa_tambahan_kg": [0.000, 0.050, 0.100, 0.150],
+    "posisi_massa_tambahan_dari_cm_m": 0.280,
+    "d_uji_deret_waktu_m": 0.20,
+    "theta0_uji_deret_waktu_deg": 45.0,
+    "durasi_deret_waktu_s": 8.0
+  },
+  "data_eksperimen": {
+    "file_csv_nyata": "data/pengukuran_eksperimen.csv",
+    "file_csv_uji_sintetik": "data/data_uji_sintetik.csv",
+    "seed_sintetik": 42
+  }
+}

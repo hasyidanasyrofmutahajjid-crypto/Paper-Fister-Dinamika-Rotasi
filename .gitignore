@@ -1,0 +1,18 @@
+# LaTeX build artifacts (tetap simpan PDF final jika diletakkan di report/laporan_pendulum_fisis.pdf)
+report/build/
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+*.synctex.gz
+
+# Python cache
+__pycache__/
+*.pyc
+.venv/
+
+# OS / Editor temp
+.DS_Store
+Thumbs.db

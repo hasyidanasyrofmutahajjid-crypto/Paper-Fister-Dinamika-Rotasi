@@ -1,0 +1,64 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "1. Jalankan Simulasi & Pengolahan Python",
+            "type": "process",
+            "command": "C:\\Users\\pokky\\AppData\\Roaming\\uv\\python\\cpython-3.15-windows-x86_64-none\\python.exe",
+            "args": [
+                "${workspaceFolder}\\src\\simulasi_pendulum.py"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "2. Jalankan Plot Gnuplot",
+            "type": "process",
+            "command": "C:\\Program Files\\gnuplot\\bin\\gnuplot.exe",
+            "args": [
+                "${workspaceFolder}\\gnuplot\\plot_semua.gp"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "3. Pipeline Lengkap (Python + Gnuplot)",
+            "dependsOrder": "sequence",
+            "dependsOn": [
+                "1. Jalankan Simulasi & Pengolahan Python",
+                "2. Jalankan Plot Gnuplot"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "4. Kompilasi Laporan LaTeX (Perlu MiKTeX/TeX Live)",
+            "type": "shell",
+            "command": "pdflatex -interaction=nonstopmode -output-directory=report/build report/laporan_pendulum_fisis.tex",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "5. Validasi Lintas-Solver MATLAB R2025a (ode45)",
+            "type": "process",
+            "command": "C:\\Program Files\\MATLAB\\R2025a\\bin\\matlab.exe",
+            "args": [
+                "-batch",
+                "run('matlab/validasi_ode45.m')"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        }
+    ]
+}
