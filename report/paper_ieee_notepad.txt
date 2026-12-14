@@ -139,6 +139,7 @@ Gambar~\ref{fig:skema_pendulum} memperlihatkan skema batang homogen bermassa $M$
 \caption{Skema benda bebas pendulum fisis batang dengan sudut simpangan $\theta$ berlawanan arah jarum jam (positif).}
 \label{fig:skema_pendulum}
 \end{figure}
+\FloatBarrier
 
 Asumsi dasar model adalah: (1) batang tegar berpenampang seragam, (2) sumbu putar tegak lurus bidang ayun tanpa celah mekanik (\textit{backlash}), (3) hambatan udara dan gesekan bantalan dimodelkan sebagai redaman viskos efektif $-b\dot{\theta}$, dan (4) koordinat $\theta$ diukur dalam radian.
 
@@ -273,10 +274,11 @@ Estimasi MATLAB & \multicolumn{4}{l}{$g = (9{,}7898 \pm 0{,}0044)\text{ m/s}^2$,
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.65\textwidth]{fig6_validasi_matlab.pdf}
+\includegraphics[width=0.58\textwidth]{fig6_validasi_matlab.pdf}
 \caption{Validasi lintas-\textit{solver} Python RK4 vs MATLAB \texttt{ode45} pada $\theta_0 = 45^\circ$: tumpang-tindih kurva (atas) dan residual $\theta_{\text{Python}} - \theta_{\text{MATLAB}}$ (bawah).}
 \label{fig:validasi_matlab}
 \end{figure}
+\FloatBarrier
 
 Pada Gambar~\ref{fig:validasi_matlab} (panel atas), kurva Python RK4 dan MATLAB \texttt{ode45} berimpit sempurna baik untuk kasus tak teredam maupun teredam ($\zeta = 0{,}015$) sepanjang $8\text{ s}$. Panel bawah menunjukkan bahwa residual keduanya tersebar seragam di rentang $\pm 5 \times 10^{-5}\text{ derajat}$ dengan $\text{RMSE} = 2{,}88 \times 10^{-5}\text{ derajat}$---tepat sama dengan galat kuantisasi teoretis pembulatan 4 angka di belakang koma pada berkas \texttt{deret\_waktu\_theta.dat} ($10^{-4}/\sqrt{12} \approx 2{,}89 \times 10^{-5}\text{ derajat}$). Hal ini membuktikan bahwa perbedaan numerik intrinsik antara RK4 ($\Delta t = 1\text{ ms}$) dan \texttt{ode45} lebih kecil daripada ketelitian ekspor berkas data, sementara hasil regresi \texttt{polyfit} MATLAB ($g$ dan $I_{\text{cm}}$) identik hingga seluruh digit signifikan yang dilaporkan Python.
 
@@ -302,10 +304,10 @@ Batas validasi model linear ($\sin\theta \approx \theta$) ditelaah secara kuanti
 
 \section{Eksperimen Numerik dan Analisis}
 \label{sec:eksperimen_numerik}
-\noindent\fbox{\parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}{\small\textbf{Catatan Transparansi Data:} Seluruh parameter geometris, simulasi numerik RK4, validasi lintas-\textit{solver} MATLAB \texttt{ode45}, dan uji konsistensi dihitung langsung dari model fisika. Sebelum pengambilan data laboratorium secara langsung selesai dilakukan, nilai kolom uji eksperimen pada subbagian linearisasi berasal dari berkas data uji sintetik (\texttt{data/data\_uji\_sintetik.csv}) untuk memvalidasi alur regresi dan propagasi ketidakpastian. Berkas tersebut dapat langsung diganti dengan data pengukuran nyata pada \texttt{data/pengukuran\_eksperimen.csv} tanpa mengubah skrip analisis maupun parameter rujukan.}}
+\noindent\fbox{\parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}{\small\textbf{Catatan Transparansi Data:} Seluruh perhitungan parameter geometris, simulasi RK4, validasi MATLAB ode45, dan uji konsistensi didasarkan pada model fisika secara komputasional tanpa eksperimen fisik langsung. Nilai pada subbagian linearisasi menggunakan berkas {data/data\_uji\_sintetik.csv} untuk memvalidasi alur regresi dan ketidakpastian.}}
 \vspace{0.6em}
 
-\subsection{Variasi Jarak Poros $d$ dan Linearisasi K-5}
+\subsection{Variasi Jarak Poros \texorpdfstring{$d$}{d} dan Linearisasi K-5}
 Tabel~\ref{tab:data_periode} merangkum periode per posisi $d$, sedangkan Gambar~\ref{fig:linearisasi} dan Gambar~\ref{fig:periode_d} menampilkan hasil linearisasi K-5 serta perbandingan kurva teori, simulasi RK4, batas pendulum sederhana, dan data uji.
 
 \begin{table}[!htbp]
@@ -329,23 +331,25 @@ $d$ (m) & $T_{\text{uji}}$ (s) & $u(T)$ (s) & $T_{\text{teori}}$ (s) & Simpangan
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.62\textwidth]{fig1_linearisasi_T2d.pdf}
+\includegraphics[width=0.56\textwidth]{fig1_linearisasi_T2d.pdf}
 \caption{Plot linearisasi $T^2 d$ terhadap $d^2$ beserta garis regresi kuadrat terkecil.}
 \label{fig:linearisasi}
 \end{figure}
+\FloatBarrier
 
 Pada Gambar~\ref{fig:linearisasi}, seluruh tujuh titik data uji $(d^2, T^2 d)$ menempel sangat rapat di sepanjang garis regresi linier dengan koefisien determinasi $R^2 = 0{,}999999$ dan batang galat (\textit{error bar}) yang sangat kecil. Berdasarkan Persamaan~\eqref{eq:linearisasi}, gradien garis $m = 4\pi^2 / g = (4{,}03263 \pm 0{,}00179)\text{ s}^2/\text{m}$ merepresentasikan invers percepatan gravitasi sehingga menghasilkan $g = (9{,}7898 \pm 0{,}0044)\text{ m/s}^2$ (deviasi $-0{,}17\%$ terhadap $g_{\text{ref}}$). Sementara itu, titik potong sumbu tegak (\textit{intercept}) $c = 4\pi^2 k^2 / g = (0{,}120804 \pm 0{,}000081)\text{ s}^2\cdot\text{m}$ memuat jari-jari girasi kuadrat $k^2$, yang menghasilkan momen inersia pusat massa $I_{\text{cm,reg}} = M k^2 = (0{,}007489 \pm 0{,}000017)\text{ kg}\cdot\text{m}^2$. Nilai ini konsisten terhadap perhitungan geometris $I_{\text{geom}} = (0{,}007500 \pm 0{,}000020)\text{ kg}\cdot\text{m}^2$ (selisih $-0{,}14\%$, berada di dalam rentang ketidakpastian gabungan).
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.62\textwidth]{fig2_periode_vs_d.pdf}
+\includegraphics[width=0.56\textwidth]{fig2_periode_vs_d.pdf}
 \caption{Kurva periode $T(d)$: teori linear, simulasi RK4 teredam, batas pendulum sederhana, dan data uji.}
 \label{fig:periode_d}
 \end{figure}
+\FloatBarrier
 
 Gambar~\ref{fig:periode_d} memperlihatkan karakteristik fisis kurva periode $T(d)$ secara menyeluruh. Saat jarak poros diperkecil ($d \to 0$), periode membesar secara cepat menuju tak hingga ($T \to \infty$) karena torsi pemulih $Mgd\sin\theta$ melemah sementara momen inersia poros tetap berhingga mendekati $I_{\text{cm}}$. Periode mencapai nilai minimumnya tepat pada $d_{\min} = k = 0{,}1732\text{ m}$ ($T_{\min} \approx 1{,}180\text{ s}$). Di sisi kiri dan kanan titik minimum tersebut, pasangan titik konjugat $d_1 = 0{,}15\text{ m}$ dan $d_2 = 0{,}20\text{ m}$ ($d_1 d_2 = k^2 = 0{,}0300\text{ m}^2$) menunjukkan kesetaraan periode ($1{,}187008\text{ s}$ secara teori; $1{,}1877\text{ s}$ dan $1{,}1878\text{ s}$ pada data uji). Kurva juga kontras terhadap pendekatan pendulum sederhana $2\pi\sqrt{d/g}$ yang meremehkan periode secara drastis pada $d$ kecil akibat mengabaikan $I_{\text{cm}}$, dan baru mulai mendekati perilaku pendulum fisis pada $d \gg k$.
 
-\subsection{Variasi Amplitudo Awal $\theta_0$ (Domain Sudut Kecil vs Non-Linear)}
+\subsection{Variasi Amplitudo Awal \texorpdfstring{$\theta_0$}{theta0} (Domain Sudut Kecil vs Non-Linear)}
 Tabel~\ref{tab:sudut_besar}, Gambar~\ref{fig:validasi_sudut}, dan Gambar~\ref{fig:deret_waktu} membandingkan periode sudut kecil, koreksi analitik orde ke-4, dan solusi RK4 non-linear pada $d = 0{,}20\text{ m}$.
 
 \begin{table}[!htbp]
@@ -369,31 +373,34 @@ $\theta_0$ ($^\circ$) & $T_{\text{lin}}$ (s) & $T_{\text{orde-4}}$ (s) & $T_{\te
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.62\textwidth]{fig3_validasi_sudut_besar.pdf}
+\includegraphics[width=0.56\textwidth]{fig3_validasi_sudut_besar.pdf}
 \caption{Galat relatif periode model linear dan koreksi orde-4 terhadap solusi RK4 non-linear.}
 \label{fig:validasi_sudut}
 \end{figure}
+\FloatBarrier
 
 Gambar~\ref{fig:validasi_sudut} memetakan batas domain keberlakuan aproksimasi sudut kecil ($\sin\theta \approx \theta$). Kurva galat model linear memotong garis ambang toleransi $1\%$ pada sudut simpangan awal $\theta_0 \approx 23^\circ$. Di bawah $15^\circ$, galat masih aman di bawah $0{,}43\%$, tetapi untuk sudut besar galat meningkat pesat secara non-linear hingga $+1{,}711\%$ pada $30^\circ$, $+3{,}844\%$ pada $45^\circ$, dan $+6{,}819\%$ pada $60^\circ$. Sebaliknya, koreksi analitik orde ke-4 pada Persamaan~\eqref{eq:koreksi_orde4} nyaris berimpit dengan sumbu nol dan mempertahankan akurasi tinggi dengan galat di bawah $0{,}006\%$ hingga $\theta_0 = 45^\circ$ serta hanya $+0{,}0314\%$ pada $\theta_0 = 60^\circ$.
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.62\textwidth]{fig5_deret_waktu_theta.pdf}
+\includegraphics[width=0.56\textwidth]{fig5_deret_waktu_theta.pdf}
 \caption{Perbandingan pergeseran fasa dan peluruhan amplitudo $\theta(t)$ pada $\theta_0 = 45^\circ$.}
 \label{fig:deret_waktu}
 \end{figure}
+\FloatBarrier
 
 Dinamika evolusi waktu pada sudut besar $\theta_0 = 45^\circ$ ditunjukkan oleh Gambar~\ref{fig:deret_waktu}. Karena $\sin\theta < \theta$ untuk $\theta > 0$, gaya pemulih non-linear selalu lebih lemah daripada taksiran linear, sehingga periode non-linear lebih panjang ($1{,}234456\text{ s}$ dibanding $1{,}187008\text{ s}$). Akibatnya terjadi pergeseran fasa yang terus terakumulasi: kurva RK4 non-linear makin tertinggal di belakang gelombang sinus linear pada setiap siklus. Selain itu, penyertaan redaman viskos efektif $\zeta = 0{,}015$ menyebabkan peluruhan amplitudo secara eksponensial dari $45^\circ$ menjadi sekitar $24^\circ$ pada akhir rentang pengamatan $t = 8\text{ s}$.
 
-\subsection{Variasi Massa Tambahan $m_b$ di Ujung Batang (Teorema Steiner)}
+\subsection{Variasi Massa Tambahan \texorpdfstring{$m_b$}{mb} di Ujung Batang (Teorema Steiner)}
 Gambar~\ref{fig:variasi_beban} memperlihatkan pengaruh penambahan massa titik $m_b \in \{0, 50, 100, 150\}\text{ g}$ pada posisi $x_b = 0{,}280\text{ m}$ di bawah pusat geometris batang berdasarkan Persamaan~\eqref{eq:komposit}.
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.62\textwidth]{fig4_variasi_beban_steiner.pdf}
+\includegraphics[width=0.56\textwidth]{fig4_variasi_beban_steiner.pdf}
 \caption{Pergeseran kurva $T(d_0)$ akibat penambahan massa $m_b$ di ujung bawah batang.}
 \label{fig:variasi_beban}
 \end{figure}
+\FloatBarrier
 
 Pada Gambar~\ref{fig:variasi_beban}, penambahan $m_b$ memicu dua fenomena fisis yang jelas. Pertama, posisi minimum kurva bergeser ke arah $d_0$ yang lebih kecil karena pusat massa gabungan turun mendekati ujung beban sehingga jarak efektif $d_{\text{eff}}$ dan jari-jari girasi komposit berubah. Kedua, keempat kurva berpotongan di sekitar $d_0 \approx 0{,}106\text{ m}$ ($T \approx 1{,}25\text{ s}$), yang memisahkan dua rezim dominasi fisis: pada wilayah $d_0 < 0{,}106\text{ m}$, penambahan $m_b$ justru memperpendek periode karena peningkatan torsi pemulih $m_b g (d_0 + x_b)$ lebih dominan daripada peningkatan momen inersia; sebaliknya pada wilayah $d_0 > 0{,}106\text{ m}$, suku inersia kuadratik Teorema Steiner $m_b (d_0 + x_b)^2$ mendominasi sehingga periode ayunan memanjang seiring bertambahnya massa beban.
 
@@ -437,32 +444,14 @@ Rantai pengukuran sistem dari besaran fisis hingga visualisasi grafik dan valida
   \item \textbf{Penempatan poros:} Hindari memilih $d < 0{,}08\text{ m}$ karena kemiringan $T(d)$ sangat curam sehingga $u(d)$ memperbesar ketidakpastian periode. Pemilihan titik di sekitar $d_{\min} = k$ (misalnya $0{,}15\text{ m}$ dan $0{,}20\text{ m}$) memberi sensitivitas posisi terendah sekaligus memungkinkan uji silang titik konjugat.
 \end{enumerate}
 
-\section{Kontribusi Individu}
-Tabel~\ref{tab:kontribusi} merangkum pembagian peran inti masing-masing anggota kelompok dalam penyusunan studi kasus ini.
-
-\begin{table}[!htbp]
-\centering
-\caption{Ringkasan Kontribusi Anggota Kelompok}
-\label{tab:kontribusi}
-\setlength{\tabcolsep}{8pt}
-\begin{tabular}{@{}p{5.5cm}p{9.2cm}@{}}
-\toprule
-\textbf{Anggota (NRP)} & \textbf{Kontribusi Utama} \\
-\midrule
-Hasyidan Asyrof Mutahajjid\newline (NRP: 2042261041) &
-Perumusan kasus, penurunan model fisika, simulasi komputasi Python, dan penyusunan dokumen LaTeX. \\
-\midrule
-Athiyyah Celeste Azura\newline (NRP: 2042261114) &
-Validasi lintas-\textit{solver} MATLAB, analisis ketidakpastian pengukuran, visualisasi grafik Gnuplot, dan pembahasan hasil. \\
-\bottomrule
-\end{tabular}
-\end{table}
 
 
 \FloatBarrier
+\newpage
 \bibliographystyle{IEEEtran}
 \bibliography{referensi}
 
+\newpage
 \appendix
 \section{Kode Inti Simulasi dan Analisis Python (\texttt{src/simulasi\_pendulum.py})}
 \begin{lstlisting}[language=Python, caption={Integrator RK4, ekstraksi periode, dan regresi kovarians pada \texttt{src/simulasi\_pendulum.py}.}]
@@ -603,6 +592,7 @@ Rinv = inv(S.R);
 covMat = (Rinv * Rinv') * (S.normr^2 / S.df);
 \end{lstlisting}
 
+\newpage
 \section{Berkas Konfigurasi Parameter (\texttt{config\_kasus.json})}
 \begin{lstlisting}[caption={Parameter studi kasus pada \texttt{config\_kasus.json}.}]
 {
